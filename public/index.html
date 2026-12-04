@@ -104,13 +104,12 @@
     max-width: calc(100vw - 36px);
     --ink: #3b2f2a; --muted: #8a776b; color: var(--ink);
   }
+  /* YouTube oynatıcısı ekranda görünmez; sadece sesi çalar */
   .yt-wrap {
-    display: none;
-    width: min(356px, calc(100vw - 36px)); height: 200px;
-    border-radius: 14px; overflow: hidden; background: #000;
-    box-shadow: 0 12px 34px -10px rgba(0,0,0,.5);
+    position: fixed; right: 0; bottom: 0; z-index: -1;
+    width: 200px; height: 200px;
+    opacity: 0; pointer-events: none; overflow: hidden;
   }
-  .music.has-video .yt-wrap { display: block; }
   .yt-wrap iframe, .yt-wrap #ytPlayer { width: 100%; height: 100%; display: block; border: 0; }
   .plist {
     display: none;
@@ -155,6 +154,11 @@
   .player svg { width: 18px; height: 18px; fill: currentColor; }
   .player .play svg { width: 20px; height: 20px; }
   .player #pList.on { background: #fbeef0; color: var(--accent); }
+  .player .art {
+    width: 34px; height: 34px; border-radius: 8px; object-fit: cover; flex: none; margin-left: 4px;
+    display: none; background: #eee;
+  }
+  .music.has-video .player .art { display: block; }
   .bars { display: inline-flex; gap: 2px; align-items: flex-end; height: 10px; margin-right: 4px; vertical-align: middle; }
   .bars i { width: 2px; background: var(--accent); height: 3px; }
   .playing .bars i { animation: eq .9s infinite ease-in-out; }
@@ -179,8 +183,6 @@
     .lb-btn.lb-prev, .lb-btn.lb-next { top: auto; bottom: 20px; transform: none; }
     .music { right: 10px; bottom: 10px; max-width: calc(100vw - 20px); }
     .player .name { max-width: 120px; }
-    .yt-wrap { width: min(356px, calc(100vw - 20px)); }
-    body.video-on .wall { padding-bottom: 330px; }
   }
 </style>
 </head>
@@ -212,6 +214,7 @@
       <button id="pNext" aria-label="Sonraki şarkı" title="Sonraki şarkı">
         <svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zm10-12v12h2V6h-2z"/></svg>
       </button>
+      <img class="art" id="pArt" alt="">
       <div class="info">
         <div class="name"><span class="bars"><i></i><i></i><i></i></span><span id="pName"></span></div>
         <div class="sub" id="pSub"></div>
@@ -354,7 +357,8 @@ function setupPlayer(tracks) {
     if (isYt(t)) {
       audio.pause();
       engine = 'yt';
-      box.classList.add('has-video'); document.body.classList.add('video-on');
+      box.classList.add('has-video');
+      $('#pArt').src = `https://i.ytimg.com/vi/${t.yt}/mqdefault.jpg`;
       show();
       const p = await ensureYt();
       if (tracks[cur] !== t) return; // bu arada başka şarkıya geçildi
@@ -363,7 +367,7 @@ function setupPlayer(tracks) {
     } else {
       if (yt && yt.pauseVideo) yt.pauseVideo();
       engine = 'file';
-      box.classList.remove('has-video'); document.body.classList.remove('video-on');
+      box.classList.remove('has-video');
       audio.src = t.file;
       if (autoplay) audio.play().catch(() => {});
     }
