@@ -211,7 +211,7 @@ async function load() {
     const start = new Date(s.since + 'T00:00:00');
     const days = Math.floor((Date.now() - start) / 86400000);
     if (!isNaN(days) && days >= 0) {
-      $('#since').innerHTML = `<span class="heart">♥</span> <span>${esc(fmtDate(s.since))}'den beri</span> · <b>${days.toLocaleString('tr-TR')} gün</b>`;
+      $('#since').innerHTML = `<span class="heart">♥</span> <span>${esc(fmtDate(s.since))} tarihinden beri</span> · <b>${days.toLocaleString('tr-TR')} gün</b>`;
       $('#since').hidden = false;
     }
   }
