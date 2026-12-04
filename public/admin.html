@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yönetim · Anılarımız</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♥</text></svg>">
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  body { font-size: 15px; }
+  .top {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 24px;
+    background: rgba(246,239,230,.85); backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(59,47,42,.08);
+  }
+  .top h1 { font-family: var(--hand); font-size: 32px; margin: 0; }
+  .top .links { display: flex; gap: 8px; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 24px; display: grid; gap: 22px; }
+  .panel {
+    background: rgba(255,255,255,.72);
+    border: 1px solid rgba(59,47,42,.08);
+    border-radius: 16px;
+    padding: 22px;
+    box-shadow: 0 6px 24px -14px rgba(60,40,30,.25);
+  }
+  .panel h2 { margin: 0 0 4px; font-size: 18px; }
+  .panel .hint { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 6px; }
+  input[type=text], input[type=password], input[type=date], textarea {
+    width: 100%; font: inherit; color: inherit;
+    padding: 10px 12px; border-radius: 10px;
+    border: 1px solid rgba(59,47,42,.18); background: #fff;
+  }
+  textarea { resize: vertical; min-height: 70px; }
+  input:focus, textarea:focus { outline: 2px solid rgba(192,86,107,.35); border-color: var(--accent); }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px; justify-content: center;
+    font: inherit; font-weight: 600; font-size: 14px;
+    padding: 10px 16px; border-radius: 10px; border: 1px solid rgba(59,47,42,.15);
+    background: #fff; color: var(--ink); cursor: pointer; text-decoration: none;
+  }
+  .btn:hover { background: #faf6f1; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { filter: brightness(1.06); }
+  .btn.danger { color: #b3261e; }
+  .btn.sm { padding: 6px 10px; font-size: 13px; border-radius: 8px; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+
+  /* Giriş */
+  .login { max-width: 360px; margin: 14vh auto; text-align: center; }
+  .login h1 { font-family: var(--hand); font-size: 52px; margin: 0 0 6px; }
+  .login .btn { width: 100%; margin-top: 12px; }
+  .err { color: #b3261e; font-size: 13px; min-height: 18px; margin-top: 8px; }
+
+  /* Fotoğraf ekleme */
+  .add { display: grid; grid-template-columns: auto 1fr; gap: 28px; align-items: start; }
+  .editor { --k: 5.4px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .editor .instax.wide { --k: 3.9px; }
+  .editor .img { position: relative; cursor: grab; touch-action: none; background: repeating-conic-gradient(#3a3330 0 25%, #2e2825 0 50%) 0 0/16px 16px; }
+  .editor .img.dragging { cursor: grabbing; }
+  .editor .img img { position: absolute; left: 0; top: 0; width: auto; height: auto; max-width: none; object-fit: unset; user-select: none; pointer-events: none; transform-origin: 0 0; }
+  .editor .placeholder {
+    position: absolute; inset: 0; display: grid; place-items: center; text-align: center;
+    color: #cdbfb4; font-size: 13px; padding: 16px; cursor: pointer;
+  }
+  .zoom { width: 100%; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .zoom input { flex: 1; accent-color: var(--accent); }
+  .formats { display: flex; gap: 8px; flex-wrap: wrap; }
+  .formats label { margin: 0; font-weight: 500; }
+  .formats input { display: none; }
+  .formats span {
+    display: inline-block; padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(59,47,42,.15);
+    background: #fff; cursor: pointer; font-size: 13px;
+  }
+  .formats span small { color: var(--muted); }
+  .formats input:checked + span { border-color: var(--accent); background: #fbeef0; color: var(--accent); }
+  .drop {
+    border: 2px dashed rgba(192,86,107,.35); border-radius: 12px; padding: 18px; text-align: center;
+    color: var(--muted); cursor: pointer; background: rgba(255,255,255,.5);
+  }
+  .drop.over { background: #fbeef0; border-color: var(--accent); }
+  .queue { font-size: 13px; color: var(--muted); }
+
+  /* Liste */
+  .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 18px; }
+  .item { --k: 2.6px; display: flex; gap: 12px; padding: 12px; border-radius: 12px; background: #fff; border: 1px solid rgba(59,47,42,.08); }
+  .item .instax { flex: none; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+  .item .instax.wide { --k: 1.5px; }
+  .item .instax.square { --k: 2.1px; }
+  .item .instax .cap { display: none; }
+  .item .f { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .item textarea { min-height: 64px; font-family: var(--hand); font-size: 20px; line-height: 1.1; color: #2c3e72; padding: 6px 8px; }
+  .item input[type=date] { padding: 6px 8px; font-size: 13px; }
+  .item .row { gap: 4px; }
+  .item .saved { font-size: 12px; color: #2e7d32; opacity: 0; transition: opacity .3s; }
+  .item .saved.on { opacity: 1; }
+
+  .tracks { display: grid; gap: 8px; }
+  .track { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #fff; border-radius: 10px; border: 1px solid rgba(59,47,42,.08); }
+  .track input { flex: 1; padding: 6px 8px; }
+  .track audio { height: 32px; max-width: 220px; }
+  .progress { height: 6px; background: #eee3da; border-radius: 99px; overflow: hidden; margin-top: 10px; display: none; }
+  .progress i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .15s; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(30px);
+    background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 10px; font-size: 14px;
+    opacity: 0; transition: .25s; pointer-events: none; z-index: 100;
+  }
+  .toast.on { opacity: 1; transform: translateX(-50%); }
+  .toast.bad { background: #b3261e; }
+
+  @media (max-width: 760px) {
+    .add { grid-template-columns: 1fr; }
+    .editor { --k: 4.6px; }
+    .grid2 { grid-template-columns: 1fr; }
+    .wrap { padding: 14px; }
+    .track { flex-wrap: wrap; } .track audio { max-width: 100%; width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<!-- GİRİŞ -->
+<div id="loginView" class="login" hidden>
+  <h1>Anılarımız</h1>
+  <p style="color:var(--muted);margin:0 0 20px">Yönetim paneline giriş</p>
+  <form id="loginForm">
+    <input type="password" id="pw" placeholder="Şifre" autocomplete="current-password" autofocus>
+    <button class="btn primary">Giriş yap</button>
+    <div class="err" id="loginErr"></div>
+  </form>
+  <a href="/" style="color:var(--muted);font-size:13px">← Siteye dön</a>
+</div>
+
+<!-- PANEL -->
+<div id="adminView" hidden>
+  <div class="top">
+    <h1>Yönetim Paneli</h1>
+    <div class="links">
+      <a class="btn sm" href="/" target="_blank">Siteyi gör ↗</a>
+      <button class="btn sm" id="logout">Çıkış</button>
+    </div>
+  </div>
+
+  <div class="wrap">
+
+    <!-- FOTOĞRAF EKLE -->
+    <section class="panel">
+      <h2>Fotoğraf ekle</h2>
+      <p class="hint">Fotoğraf seç, Instax çerçevesinde sürükleyip yakınlaştırarak konumla, altına yazını yaz. Birden fazla fotoğraf seçersen sırayla eklersin.</p>
+      <div class="add">
+        <div class="editor">
+          <div class="instax mini" id="edCard">
+            <div class="img" id="edFrame">
+              <img id="edImg" alt="" hidden>
+              <div class="placeholder" id="edPh">Fotoğraf seçmek için tıkla<br>ya da buraya sürükle</div>
+            </div>
+            <div class="cap"><div class="t" id="edCapT"></div><div class="d" id="edCapD"></div></div>
+          </div>
+          <div class="zoom">
+            <span>−</span><input type="range" id="zoom" min="1" max="4" step="0.01" value="1" disabled><span>+</span>
+          </div>
+        </div>
+        <div>
+          <label>Instax boyutu</label>
+          <div class="formats">
+            <label><input type="radio" name="fmt" value="mini" checked><span>Mini <small>54×86 mm</small></span></label>
+            <label><input type="radio" name="fmt" value="square"><span>Square <small>72×86 mm</small></span></label>
+            <label><input type="radio" name="fmt" value="wide"><span>Wide <small>108×86 mm</small></span></label>
+          </div>
+
+          <label>Fotoğraf</label>
+          <div class="drop" id="drop">📷 Fotoğraf seç ya da sürükle bırak</div>
+          <input type="file" id="file" accept="image/*" multiple hidden>
+          <div class="queue" id="queue"></div>
+
+          <label for="cap">Alt yazı</label>
+          <textarea id="cap" maxlength="500" placeholder="Örn: İlk tatilimiz, Kaş 🌊"></textarea>
+
+          <label for="pdate">Tarih <span style="font-weight:400;color:var(--muted)">(isteğe bağlı)</span></label>
+          <input type="date" id="pdate">
+
+          <div class="row" style="margin-top:16px">
+            <button class="btn primary" id="saveP" disabled>Albüme ekle ♥</button>
+            <button class="btn" id="skipP" hidden>Bunu atla</button>
+          </div>
+          <div class="progress" id="pProg"><i></i></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MÜZİK -->
+    <section class="panel">
+      <h2>Müzik</h2>
+      <p class="hint">Sitede çalacak şarkılar (mp3, m4a, ogg, wav…). Birden fazla eklersen sırayla çalar.</p>
+      <div class="grid2">
+        <div>
+          <label for="mfile">Şarkı dosyası</label>
+          <input type="file" id="mfile" accept="audio/*,.mp3,.m4a,.aac,.ogg,.wav,.flac">
+        </div>
+        <div>
+          <label for="mtitle">Şarkı adı</label>
+          <input type="text" id="mtitle" placeholder="Örn: Bizim şarkımız">
+        </div>
+      </div>
+      <div class="row" style="margin-top:14px"><button class="btn primary" id="saveM">Müzik ekle ♪</button></div>
+      <div class="progress" id="mProg"><i></i></div>
+      <div class="tracks" id="tracks" style="margin-top:18px"></div>
+    </section>
+
+    <!-- FOTOĞRAFLAR -->
+    <section class="panel">
+      <h2>Albümdeki fotoğraflar <span id="pcount" style="color:var(--muted);font-weight:400"></span></h2>
+      <p class="hint">Yazıları burada düzenleyebilir, sırasını değiştirebilir ya da silebilirsin. Yazı kutusundan çıkınca otomatik kaydedilir.</p>
+      <div class="list" id="list"></div>
+    </section>
+
+    <!-- AYARLAR -->
+    <section class="panel">
+      <h2>Sayfa ayarları</h2>
+      <div class="grid2">
+        <div><label for="sTitle">Başlık</label><input type="text" id="sTitle"></div>
+        <div><label for="sSince">Birlikteliğimizin başladığı tarih</label><input type="date" id="sSince"></div>
+      </div>
+      <label for="sSub">Alt başlık</label><input type="text" id="sSub">
+      <div class="row" style="margin-top:14px"><button class="btn primary" id="saveS">Kaydet</button></div>
+    </section>
+
+    <section class="panel">
+      <h2>Şifre değiştir</h2>
+      <div class="grid2">
+        <div><label for="pwCur">Mevcut şifre</label><input type="password" id="pwCur" autocomplete="current-password"></div>
+        <div><label for="pwNew">Yeni şifre</label><input type="password" id="pwNew" autocomplete="new-password"></div>
+      </div>
+      <div class="row" style="margin-top:14px"><button class="btn" id="savePw">Şifreyi değiştir</button></div>
+    </section>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const enc = s => encodeURIComponent(s || '');
+
+function toast(msg, bad) {
+  const t = $('#toast'); t.textContent = msg; t.className = 'toast on' + (bad ? ' bad' : '');
+  clearTimeout(t._h); t._h = setTimeout(() => t.className = 'toast', 2600);
+}
+async function api(method, url, body) {
+  const r = await fetch(url, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && url !== '/api/login') { showLogin(); throw new Error('Oturum kapandı'); }
+  if (!r.ok) throw new Error(j.error || 'Hata');
+  return j;
+}
+// İlerleme çubuklu dosya yükleme
+function upload(url, blob, headers, prog) {
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open('POST', url);
+    for (const [k, v] of Object.entries(headers)) x.setRequestHeader(k, v);
+    const bar = prog.querySelector('i');
+    prog.style.display = 'block'; bar.style.width = '0';
+    x.upload.onprogress = e => { if (e.lengthComputable) bar.style.width = (e.loaded / e.total * 100) + '%'; };
+    x.onload = () => {
+      prog.style.display = 'none';
+      let j = {}; try { j = JSON.parse(x.responseText); } catch {}
+      if (x.status === 401) { showLogin(); return reject(new Error('Oturum kapandı')); }
+      x.status < 300 ? resolve(j) : reject(new Error(j.error || 'Yükleme başarısız'));
+    };
+    x.onerror = () => { prog.style.display = 'none'; reject(new Error('Bağlantı hatası')); };
+    x.send(blob);
+  });
+}
+
+/* ---------------- Giriş ---------------- */
+function showLogin() { $('#adminView').hidden = true; $('#loginView').hidden = false; $('#pw').focus(); }
+async function showAdmin() { $('#loginView').hidden = true; $('#adminView').hidden = false; await refresh(); }
+
+$('#loginForm').onsubmit = async e => {
+  e.preventDefault(); $('#loginErr').textContent = '';
+  try { await api('POST', '/api/login', { password: $('#pw').value }); $('#pw').value = ''; showAdmin(); }
+  catch (err) { $('#loginErr').textContent = err.message; }
+};
+$('#logout').onclick = async () => { await api('POST', '/api/logout'); showLogin(); };
+
+/* ---------------- Veri ---------------- */
+let DB = { settings: {}, photos: [], music: [] };
+async function refresh() {
+  DB = await fetch('/api/data').then(r => r.json());
+  $('#sTitle').value = DB.settings.title || '';
+  $('#sSub').value = DB.settings.subtitle || '';
+  $('#sSince').value = DB.settings.since || '';
+  renderPhotos(); renderTracks();
+}
+
+/* ---------------- Instax düzenleyici ---------------- */
+const FORMATS = { mini: 46, square: 62, wide: 99 }; // görüntü alanı genişliği (mm), yükseklik hep 62 mm
+const PX_PER_MM = 20;                                 // çıktı: mini 920×1240, square 1240×1240, wide 1980×1240
+const ed = { img: null, base: 1, zoom: 1, ox: 0, oy: 0, fmt: 'mini' };
+let queue = [];
+
+function frameSize() { const r = $('#edFrame').getBoundingClientRect(); return { w: r.width, h: r.height }; }
+function clampPos() {
+  const { w, h } = frameSize();
+  // Çerçeve boyutu değişmiş olabilir: fotoğraf her zaman çerçeveyi tamamen doldursun
+  ed.base = Math.max(w / ed.img.naturalWidth, h / ed.img.naturalHeight);
+  const s = ed.base * ed.zoom;
+  const iw = ed.img.naturalWidth * s, ih = ed.img.naturalHeight * s;
+  ed.ox = Math.min(0, Math.max(w - iw, ed.ox));
+  ed.oy = Math.min(0, Math.max(h - ih, ed.oy));
+}
+function draw() {
+  if (!ed.img) return;
+  clampPos();
+  const s = ed.base * ed.zoom;
+  $('#edImg').style.transform = `translate(${ed.ox}px, ${ed.oy}px) scale(${s})`;
+}
+function fitImage(keepCenter) {
+  if (!ed.img) return;
+  const { w, h } = frameSize();
+  const nw = ed.img.naturalWidth, nh = ed.img.naturalHeight;
+  ed.base = Math.max(w / nw, h / nh);
+  if (!keepCenter) ed.zoom = 1, $('#zoom').value = 1;
+  const s = ed.base * ed.zoom;
+  ed.ox = (w - nw * s) / 2; ed.oy = (h - nh * s) / 2;
+  draw();
+}
+function setFormat(f) {
+  ed.fmt = f;
+  $('#edCard').className = 'instax ' + f;
+  fitImage(true);
+}
+document.querySelectorAll('input[name=fmt]').forEach(r => r.onchange = () => setFormat(r.value));
+
+function loadFile(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const im = new Image();
+    im.onload = () => resolve(im);
+    im.onerror = () => reject(new Error('Bu görsel açılamadı (HEIC ise önce JPG\'ye çevir)'));
+    im.src = url;
+  });
+}
+async function nextInQueue() {
+  const f = queue.shift();
+  updateQueue();
+  if (!f) { resetEditor(); return; }
+  try {
+    const im = await loadFile(f);
+    ed.img = im;
+    const el = $('#edImg'); el.src = im.src; el.hidden = false;
+    $('#edPh').hidden = true;
+    $('#zoom').disabled = false; $('#saveP').disabled = false;
+    // Dosyanın tarihini öner
+    if (!$('#pdate').value && f.lastModified) $('#pdate').value = new Date(f.lastModified - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    fitImage(false);
+    $('#cap').focus();
+  } catch (e) { toast(e.message, true); nextInQueue(); }
+}
+function updateQueue() {
+  $('#queue').textContent = queue.length ? `Sırada ${queue.length} fotoğraf daha var` : '';
+  $('#skipP').hidden = !queue.length;
+}
+function resetEditor() {
+  if (ed.img) URL.revokeObjectURL(ed.img.src);
+  ed.img = null;
+  $('#edImg').hidden = true; $('#edImg').removeAttribute('src');
+  $('#edPh').hidden = false;
+  $('#zoom').disabled = true; $('#saveP').disabled = true; $('#zoom').value = 1; ed.zoom = 1;
+  $('#cap').value = ''; $('#pdate').value = ''; syncCap();
+}
+function addFiles(files) {
+  const imgs = [...files].filter(f => f.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|heic)$/i.test(f.name));
+  if (!imgs.length) return;
+  const hadNone = !ed.img;
+  queue.push(...imgs);
+  if (hadNone) nextInQueue(); else updateQueue();
+}
+$('#drop').onclick = () => $('#file').click();
+$('#edPh').onclick = () => $('#file').click();
+$('#file').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+for (const el of [$('#drop'), $('#edFrame')]) {
+  el.addEventListener('dragover', e => { e.preventDefault(); $('#drop').classList.add('over'); });
+  el.addEventListener('dragleave', () => $('#drop').classList.remove('over'));
+  el.addEventListener('drop', e => { e.preventDefault(); $('#drop').classList.remove('over'); addFiles(e.dataTransfer.files); });
+}
+
+// Sürükleme
+let drag = null;
+$('#edFrame').addEventListener('pointerdown', e => {
+  if (!ed.img) return;
+  drag = { x: e.clientX, y: e.clientY, ox: ed.ox, oy: ed.oy };
+  $('#edFrame').setPointerCapture(e.pointerId); $('#edFrame').classList.add('dragging');
+});
+$('#edFrame').addEventListener('pointermove', e => {
+  if (!drag) return;
+  ed.ox = drag.ox + e.clientX - drag.x; ed.oy = drag.oy + e.clientY - drag.y; draw();
+});
+const endDrag = () => { drag = null; $('#edFrame').classList.remove('dragging'); };
+$('#edFrame').addEventListener('pointerup', endDrag);
+$('#edFrame').addEventListener('pointercancel', endDrag);
+
+// Yakınlaştırma (merkezi koruyarak)
+function setZoom(z) {
+  const { w, h } = frameSize();
+  const old = ed.base * ed.zoom;
+  ed.zoom = Math.min(4, Math.max(1, z));
+  const s = ed.base * ed.zoom;
+  const cx = (w / 2 - ed.ox) / old, cy = (h / 2 - ed.oy) / old;
+  ed.ox = w / 2 - cx * s; ed.oy = h / 2 - cy * s;
+  $('#zoom').value = ed.zoom; draw();
+}
+$('#zoom').oninput = e => setZoom(+e.target.value);
+$('#edFrame').addEventListener('wheel', e => { if (!ed.img) return; e.preventDefault(); setZoom(ed.zoom * (e.deltaY < 0 ? 1.06 : 1 / 1.06)); }, { passive: false });
+
+// Canlı alt yazı önizlemesi
+function syncCap() {
+  $('#edCapT').textContent = $('#cap').value;
+  const d = $('#pdate').value;
+  $('#edCapD').textContent = d ? new Date(d + 'T00:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+}
+$('#cap').oninput = syncCap; $('#pdate').oninput = syncCap;
+
+function exportJpeg() {
+  const { w } = frameSize();
+  const outW = FORMATS[ed.fmt] * PX_PER_MM, outH = 62 * PX_PER_MM;
+  clampPos();
+  const k = outW / w, s = ed.base * ed.zoom;
+  const c = document.createElement('canvas'); c.width = outW; c.height = outH;
+  const g = c.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  g.fillStyle = '#000'; g.fillRect(0, 0, outW, outH);
+  g.drawImage(ed.img, ed.ox * k, ed.oy * k, ed.img.naturalWidth * s * k, ed.img.naturalHeight * s * k);
+  return new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
+}
+$('#saveP').onclick = async () => {
+  if (!ed.img) return;
+  $('#saveP').disabled = true;
+  try {
+    const blob = await exportJpeg();
+    await upload('/api/photos', blob, {
+      'Content-Type': 'image/jpeg', 'X-Caption': enc($('#cap').value.trim()),
+      'X-Date': enc($('#pdate').value), 'X-Format': ed.fmt
+    }, $('#pProg'));
+    toast('Fotoğraf albüme eklendi ♥');
+    $('#cap').value = ''; $('#pdate').value = ''; syncCap();
+    await refresh();
+    nextInQueue();
+  } catch (e) { toast(e.message, true); $('#saveP').disabled = false; }
+};
+$('#skipP').onclick = () => { $('#cap').value = ''; $('#pdate').value = ''; syncCap(); nextInQueue(); };
+
+/* ---------------- Fotoğraf listesi ---------------- */
+function renderPhotos() {
+  $('#pcount').textContent = `(${DB.photos.length})`;
+  const list = $('#list');
+  if (!DB.photos.length) { list.innerHTML = '<p class="hint">Henüz fotoğraf eklenmedi.</p>'; return; }
+  list.innerHTML = DB.photos.map((p, i) => `
+    <div class="item" data-id="${p.id}">
+      <div class="instax ${p.format || 'mini'}"><div class="img"><img src="${esc(p.file)}" loading="lazy" alt=""></div><div class="cap"></div></div>
+      <div class="f">
+        <textarea class="c" maxlength="500" placeholder="Alt yazı…">${esc(p.caption)}</textarea>
+        <input type="date" class="d" value="${esc(p.date)}">
+        <div class="row">
+          <button class="btn sm up" title="Öne al" ${i === 0 ? 'disabled' : ''}>↑</button>
+          <button class="btn sm down" title="Geri al" ${i === DB.photos.length - 1 ? 'disabled' : ''}>↓</button>
+          <button class="btn sm danger del" title="Sil">Sil</button>
+          <span class="saved">✓ kaydedildi</span>
+        </div>
+      </div>
+    </div>`).join('');
+  list.querySelectorAll('.item').forEach(el => {
+    const id = el.dataset.id;
+    const save = async () => {
+      const p = DB.photos.find(x => x.id === id);
+      const caption = el.querySelector('.c').value.trim(), date = el.querySelector('.d').value;
+      if (p.caption === caption && (p.date || '') === date) return;
+      try {
+        Object.assign(p, await api('PUT', '/api/photos/' + id, { caption, date }));
+        const s = el.querySelector('.saved'); s.classList.add('on'); setTimeout(() => s.classList.remove('on'), 1500);
+      } catch (e) { toast(e.message, true); }
+    };
+    el.querySelector('.c').onblur = save;
+    el.querySelector('.d').onchange = save;
+    el.querySelector('.del').onclick = async () => {
+      if (!confirm('Bu fotoğraf silinsin mi? Geri alınamaz.')) return;
+      try { await api('DELETE', '/api/photos/' + id); toast('Silindi'); refresh(); } catch (e) { toast(e.message, true); }
+    };
+    el.querySelector('.up').onclick = () => move(id, -1);
+    el.querySelector('.down').onclick = () => move(id, 1);
+  });
+}
+async function move(id, dir) {
+  const ids = DB.photos.map(p => p.id), i = ids.indexOf(id), j = i + dir;
+  if (j < 0 || j >= ids.length) return;
+  [ids[i], ids[j]] = [ids[j], ids[i]];
+  try { await api('POST', '/api/photos/order', { ids }); refresh(); } catch (e) { toast(e.message, true); }
+}
+
+/* ---------------- Müzik ---------------- */
+$('#mfile').onchange = e => {
+  const f = e.target.files[0];
+  if (f && !$('#mtitle').value) $('#mtitle').value = f.name.replace(/\.[^.]+$/, '');
+};
+$('#saveM').onclick = async () => {
+  const f = $('#mfile').files[0];
+  if (!f) return toast('Önce bir şarkı dosyası seç', true);
+  $('#saveM').disabled = true;
+  try {
+    await upload('/api/music', f, {
+      'Content-Type': f.type || 'application/octet-stream',
+      'X-Filename': enc(f.name), 'X-Title': enc($('#mtitle').value.trim())
+    }, $('#mProg'));
+    $('#mfile').value = ''; $('#mtitle').value = '';
+    toast('Şarkı eklendi ♪'); refresh();
+  } catch (e) { toast(e.message, true); }
+  $('#saveM').disabled = false;
+};
+function renderTracks() {
+  const box = $('#tracks');
+  if (!DB.music.length) { box.innerHTML = '<p class="hint" style="margin:0">Henüz şarkı yok.</p>'; return; }
+  box.innerHTML = DB.music.map((t, i) => `
+    <div class="track" data-id="${t.id}">
+      <span style="color:var(--muted);width:18px">${i + 1}.</span>
+      <input type="text" value="${esc(t.title)}">
+      <audio controls preload="none" src="${esc(t.file)}"></audio>
+      <button class="btn sm up" ${i === 0 ? 'disabled' : ''}>↑</button>
+      <button class="btn sm danger del">Sil</button>
+    </div>`).join('');
+  box.querySelectorAll('.track').forEach(el => {
+    const id = el.dataset.id;
+    el.querySelector('input').onchange = async e => {
+      try { await api('PUT', '/api/music/' + id, { title: e.target.value.trim() }); toast('Şarkı adı kaydedildi'); } catch (er) { toast(er.message, true); }
+    };
+    el.querySelector('.del').onclick = async () => {
+      if (!confirm('Bu şarkı silinsin mi?')) return;
+      try { await api('DELETE', '/api/music/' + id); refresh(); } catch (e) { toast(e.message, true); }
+    };
+    el.querySelector('.up').onclick = async () => {
+      const ids = DB.music.map(t => t.id), i = ids.indexOf(id);
+      [ids[i - 1], ids[i]] = [ids[i], ids[i - 1]];
+      try { await api('POST', '/api/music/order', { ids }); refresh(); } catch (e) { toast(e.message, true); }
+    };
+  });
+}
+
+/* ---------------- Ayarlar ---------------- */
+$('#saveS').onclick = async () => {
+  try {
+    await api('PUT', '/api/settings', { title: $('#sTitle').value.trim(), subtitle: $('#sSub').value.trim(), since: $('#sSince').value });
+    toast('Ayarlar kaydedildi');
+  } catch (e) { toast(e.message, true); }
+};
+$('#savePw').onclick = async () => {
+  try {
+    await api('PUT', '/api/password', { current: $('#pwCur').value, next: $('#pwNew').value });
+    $('#pwCur').value = $('#pwNew').value = ''; toast('Şifre değiştirildi');
+  } catch (e) { toast(e.message, true); }
+};
+
+window.addEventListener('resize', () => ed.img && fitImage(true));
+
+fetch('/api/me').then(r => r.json()).then(m => m.authed ? showAdmin() : showLogin());
+</script>
+</body>
+</html>

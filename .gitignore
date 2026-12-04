@@ -1,0 +1,5 @@
+# Kişisel veriler: şifre, yazılar, fotoğraflar ve müzik GitHub'a yüklenmez
+data/
+uploads/
+node_modules/
+*.tmp

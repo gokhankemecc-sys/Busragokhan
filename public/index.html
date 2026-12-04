@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anılarımız</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♥</text></svg>">
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  header {
+    text-align: center;
+    padding: 72px 20px 28px;
+  }
+  header h1 {
+    font-family: var(--hand);
+    font-weight: 700;
+    font-size: clamp(48px, 9vw, 92px);
+    margin: 0;
+    line-height: 1;
+    color: var(--ink);
+  }
+  header p {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: clamp(18px, 2.6vw, 24px);
+    color: var(--muted);
+    margin: 14px 0 0;
+  }
+  .since {
+    display: inline-flex; align-items: center; gap: 8px;
+    margin-top: 22px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.6);
+    border: 1px solid rgba(192,86,107,.18);
+    font-size: 14px; color: var(--muted);
+  }
+  .since b { color: var(--accent); font-weight: 600; }
+  .heart { color: var(--accent); }
+
+  .wall {
+    display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start;
+    gap: 44px 36px;
+    max-width: 1320px;
+    margin: 30px auto 0;
+    padding: 20px 24px 140px;
+  }
+  .wall .instax {
+    cursor: zoom-in;
+    transform: rotate(var(--r, 0deg));
+    transition: transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s;
+  }
+  .wall .instax::before { /* bant */
+    content: ''; position: absolute; top: -12px; left: 50%;
+    width: 70px; height: 22px; transform: translateX(-50%) rotate(var(--tr, -3deg));
+    background: rgba(255, 238, 205, .75);
+    box-shadow: 0 1px 2px rgba(0,0,0,.06);
+  }
+  .wall .instax:hover {
+    transform: rotate(0deg) scale(1.05) translateY(-4px);
+    z-index: 2;
+    box-shadow: 0 2px 4px rgba(60,40,30,.12), 0 22px 40px -12px rgba(60,40,30,.38);
+  }
+  .empty {
+    text-align: center; color: var(--muted); font-family: var(--serif); font-style: italic; font-size: 22px;
+    padding: 60px 20px;
+  }
+  .empty a { color: var(--accent); }
+
+  /* Büyük görünüm */
+  .lightbox {
+    position: fixed; inset: 0; z-index: 50;
+    background: rgba(30, 22, 18, .82);
+    backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center; flex-direction: column;
+    padding: 20px;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox .instax {
+    --k: min(9px, calc((100vh - 120px) / 86), calc((100vw - 120px) / var(--w)));
+    box-shadow: 0 30px 80px rgba(0,0,0,.5);
+    animation: pop .35s cubic-bezier(.2,.9,.3,1.2);
+  }
+  .lightbox .instax .cap .t { -webkit-line-clamp: 3; font-size: calc(4.6 * var(--k)); }
+  .lightbox .full {
+    max-width: 640px; color: #f3e9df; text-align: center; margin-top: 18px;
+    font-family: var(--hand); font-size: 26px; line-height: 1.25; white-space: pre-wrap;
+  }
+  .lb-btn {
+    position: fixed; top: 50%; transform: translateY(-50%);
+    width: 52px; height: 52px; border-radius: 50%; border: 0;
+    background: rgba(255,255,255,.12); color: #fff; font-size: 26px; cursor: pointer;
+  }
+  .lb-btn:hover { background: rgba(255,255,255,.24); }
+  .lb-prev { left: 18px; } .lb-next { right: 18px; }
+  .lb-close { top: 30px; right: 18px; transform: none; font-size: 22px; }
+  @keyframes pop { from { transform: scale(.85) rotate(-4deg); opacity: 0; } }
+
+  /* Müzik çalar */
+  .player {
+    position: fixed; right: 18px; bottom: 18px; z-index: 40;
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 14px 8px 8px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.85);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 8px 30px -8px rgba(60,40,30,.35);
+    max-width: calc(100vw - 36px);
+  }
+  .player button {
+    border: 0; background: none; cursor: pointer; color: var(--ink);
+    width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; flex: none;
+  }
+  .player .play { background: var(--accent); color: #fff; width: 44px; height: 44px; }
+  .player .play:hover { filter: brightness(1.08); }
+  .player .info { min-width: 0; }
+  .player .name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
+  .player .sub { font-size: 11px; color: var(--muted); }
+  .player svg { width: 18px; height: 18px; fill: currentColor; }
+  .player .play svg { width: 20px; height: 20px; }
+  .bars { display: inline-flex; gap: 2px; align-items: flex-end; height: 10px; margin-right: 4px; vertical-align: middle; }
+  .bars i { width: 2px; background: var(--accent); height: 3px; }
+  .playing .bars i { animation: eq .9s infinite ease-in-out; }
+  .bars i:nth-child(2) { animation-delay: .2s !important; } .bars i:nth-child(3) { animation-delay: .4s !important; }
+  @keyframes eq { 0%,100% { height: 3px; } 50% { height: 10px; } }
+
+  .admin-link {
+    position: fixed; left: 14px; bottom: 14px; z-index: 40;
+    font-size: 12px; color: var(--muted); opacity: .35; text-decoration: none;
+  }
+  .admin-link:hover { opacity: 1; }
+
+  @media (max-width: 640px) {
+    :root { --k: 3.1px; }
+    body { overflow-x: hidden; }
+    .wall .instax.wide { --k: min(3.1px, calc((100vw - 48px) / 108)); }
+    .wall { gap: 34px 18px; padding: 10px 10px 120px; }
+    header { padding-top: 48px; }
+    .lb-btn.lb-prev, .lb-btn.lb-next { top: auto; bottom: 20px; transform: none; }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <h1 id="title">Bizim Hikâyemiz</h1>
+    <p id="subtitle"></p>
+    <div id="since" class="since" hidden></div>
+  </header>
+
+  <main id="wall" class="wall"></main>
+
+  <div id="lightbox" class="lightbox" aria-hidden="true">
+    <button class="lb-btn lb-close" aria-label="Kapat">✕</button>
+    <button class="lb-btn lb-prev" aria-label="Önceki">‹</button>
+    <div id="lbCard"></div>
+    <div id="lbFull" class="full"></div>
+    <button class="lb-btn lb-next" aria-label="Sonraki">›</button>
+  </div>
+
+  <div id="player" class="player" hidden>
+    <button class="play" id="pPlay" aria-label="Çal / Durdur"></button>
+    <div class="info">
+      <div class="name"><span class="bars"><i></i><i></i><i></i></span><span id="pName"></span></div>
+      <div class="sub" id="pSub"></div>
+    </div>
+    <button id="pNext" aria-label="Sonraki şarkı" title="Sonraki şarkı">
+      <svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zm10-12v12h2V6h-2z"/></svg>
+    </button>
+  </div>
+  <audio id="audio" preload="none"></audio>
+
+  <a class="admin-link" href="/admin">yönetim</a>
+
+<script>
+const ICON_PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+const ICON_PAUSE = '<svg viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function fmtDate(d) {
+  if (!d) return '';
+  const dt = new Date(d + 'T00:00:00');
+  if (isNaN(dt)) return d;
+  return dt.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+function rand(seed) { let h = 0; for (const c of seed) h = (h * 31 + c.charCodeAt(0)) | 0; return ((h >>> 0) % 1000) / 1000; }
+
+function cardHtml(p) {
+  return `<div class="instax ${p.format || 'mini'}">
+    <div class="img"><img src="${esc(p.file)}" alt="${esc(p.caption)}" loading="lazy"></div>
+    <div class="cap">${p.caption ? `<div class="t">${esc(p.caption)}</div>` : ''}${p.date ? `<div class="d">${esc(fmtDate(p.date))}</div>` : ''}</div>
+  </div>`;
+}
+
+let photos = [];
+let lbIndex = -1;
+
+async function load() {
+  const data = await fetch('/api/data').then(r => r.json());
+  const s = data.settings || {};
+  $('#title').textContent = s.title || 'Bizim Hikâyemiz';
+  document.title = s.title || 'Anılarımız';
+  $('#subtitle').textContent = s.subtitle || '';
+  if (s.since) {
+    const start = new Date(s.since + 'T00:00:00');
+    const days = Math.floor((Date.now() - start) / 86400000);
+    if (!isNaN(days) && days >= 0) {
+      $('#since').innerHTML = `<span class="heart">♥</span> <span>${esc(fmtDate(s.since))}'den beri</span> · <b>${days.toLocaleString('tr-TR')} gün</b>`;
+      $('#since').hidden = false;
+    }
+  }
+
+  photos = data.photos || [];
+  const wall = $('#wall');
+  if (!photos.length) {
+    wall.innerHTML = `<div class="empty">Henüz fotoğraf yok. <a href="/admin">Yönetim panelinden</a> ilk anınızı ekleyin ♥</div>`;
+  } else {
+    wall.innerHTML = photos.map(cardHtml).join('');
+    [...wall.children].forEach((el, i) => {
+      const r = rand(photos[i].id);
+      el.style.setProperty('--r', ((r * 7) - 3.5).toFixed(2) + 'deg');
+      el.style.setProperty('--tr', ((rand(photos[i].id + 't') * 10) - 5).toFixed(1) + 'deg');
+      el.addEventListener('click', () => openLb(i));
+    });
+  }
+  setupPlayer(data.music || []);
+}
+
+function openLb(i) {
+  lbIndex = (i + photos.length) % photos.length;
+  const p = photos[lbIndex];
+  $('#lbCard').innerHTML = cardHtml(p);
+  const long = p.caption && p.caption.length > 60;
+  $('#lbFull').textContent = long ? p.caption : '';
+  $('#lightbox').classList.add('open');
+}
+function closeLb() { $('#lightbox').classList.remove('open'); lbIndex = -1; }
+$('#lightbox').addEventListener('click', e => { if (e.target.id === 'lightbox' || e.target.id === 'lbCard') closeLb(); });
+$('.lb-close').onclick = closeLb;
+$('.lb-prev').onclick = e => { e.stopPropagation(); openLb(lbIndex - 1); };
+$('.lb-next').onclick = e => { e.stopPropagation(); openLb(lbIndex + 1); };
+document.addEventListener('keydown', e => {
+  if (lbIndex < 0) return;
+  if (e.key === 'Escape') closeLb();
+  if (e.key === 'ArrowLeft') openLb(lbIndex - 1);
+  if (e.key === 'ArrowRight') openLb(lbIndex + 1);
+});
+let tx = null;
+$('#lightbox').addEventListener('touchstart', e => tx = e.touches[0].clientX, { passive: true });
+$('#lightbox').addEventListener('touchend', e => {
+  if (tx == null) return; const dx = e.changedTouches[0].clientX - tx; tx = null;
+  if (Math.abs(dx) > 50) openLb(lbIndex + (dx < 0 ? 1 : -1));
+});
+
+function setupPlayer(tracks) {
+  if (!tracks.length) return;
+  const audio = $('#audio'), player = $('#player');
+  let cur = 0;
+  player.hidden = false;
+  const show = () => {
+    $('#pName').textContent = tracks[cur].title;
+    $('#pSub').textContent = tracks.length > 1 ? `${cur + 1} / ${tracks.length} şarkı` : 'bizim şarkımız';
+    $('#pPlay').innerHTML = audio.paused ? ICON_PLAY : ICON_PAUSE;
+    player.classList.toggle('playing', !audio.paused);
+  };
+  const loadTrack = i => { cur = (i + tracks.length) % tracks.length; audio.src = tracks[cur].file; };
+  loadTrack(0);
+  audio.loop = tracks.length === 1;
+  $('#pNext').hidden = tracks.length < 2;
+  $('#pPlay').onclick = () => audio.paused ? audio.play() : audio.pause();
+  $('#pNext').onclick = () => { loadTrack(cur + 1); audio.play(); };
+  audio.addEventListener('ended', () => { if (tracks.length > 1) { loadTrack(cur + 1); audio.play(); } });
+  audio.addEventListener('play', show);
+  audio.addEventListener('pause', show);
+  show();
+  // Tarayıcılar sesi kullanıcı etkileşimi olmadan başlatmaz; ilk dokunuşta başlat.
+  const kick = e => {
+    if (e.target.closest && e.target.closest('.player, a')) return;
+    if (audio.paused && audio.currentTime === 0) audio.play().catch(() => {});
+    document.removeEventListener('pointerdown', kick);
+  };
+  audio.play().catch(() => document.addEventListener('pointerdown', kick));
+}
+
+load();
+</script>
+</body>
+</html>

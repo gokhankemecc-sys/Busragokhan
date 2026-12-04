@@ -1,0 +1,67 @@
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Inter:wght@400;500;600&display=swap');
+
+:root {
+  --bg: #f6efe6;
+  --ink: #3b2f2a;
+  --muted: #8a776b;
+  --accent: #c0566b;
+  --card: #fdfcf9;
+  --hand: 'Caveat', 'Segoe Print', 'Comic Sans MS', cursive;
+  --serif: 'Cormorant Garamond', Georgia, serif;
+  --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Instax ölçüsü: 1 mm = --k piksel */
+  --k: 4.1px;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: var(--sans);
+  color: var(--ink);
+  background:
+    radial-gradient(1200px 600px at 10% -10%, #fbe3e3 0%, transparent 60%),
+    radial-gradient(900px 500px at 110% 10%, #e9e2f6 0%, transparent 55%),
+    var(--bg);
+  min-height: 100vh;
+}
+
+/* ---------- Instax kart ---------- */
+/* Gerçek ölçüler (mm): mini 54×86 (görüntü 46×62), square 72×86 (62×62), wide 108×86 (99×62).
+   Üst kenar 7 mm, alt kenar 17 mm. */
+.instax {
+  --w: 54; --iw: 46;
+  width: calc(var(--w) * var(--k));
+  height: calc(86 * var(--k));
+  background: var(--card);
+  padding: calc(7 * var(--k)) calc((var(--w) - var(--iw)) / 2 * var(--k)) 0;
+  border-radius: calc(1.2 * var(--k));
+  box-shadow: 0 1px 2px rgba(60, 40, 30, .12), 0 10px 24px -8px rgba(60, 40, 30, .28);
+  display: flex; flex-direction: column;
+  position: relative;
+}
+.instax.square { --w: 72; --iw: 62; }
+.instax.wide { --w: 108; --iw: 99; }
+.instax .img {
+  width: 100%;
+  height: calc(62 * var(--k));
+  background: #2a2522;
+  overflow: hidden;
+  flex: none;
+}
+.instax .img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.instax .cap {
+  flex: 1;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  text-align: center;
+  font-family: var(--hand);
+  color: #2c3e72;
+  padding: 0 calc(1 * var(--k));
+  line-height: 1.05;
+  overflow: hidden;
+}
+.instax .cap .t {
+  font-size: calc(5 * var(--k));
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.instax .cap .d { font-size: calc(3.4 * var(--k)); color: #8a776b; margin-top: 1px; }
+[hidden] { display: none !important; }
