@@ -1,5 +1,15 @@
 # Anılarımız — nasıl kullanılır
 
+## İnternetteki site (Cloudflare)
+GitHub'a her gönderimde Cloudflare siteyi otomatik günceller. Fotoğraflar, müzikler ve yazılar Cloudflare KV deposunda (`ANILAR`) tutulur; GitHub'a gitmez.
+- Yönetim paneli: `<site adresi>/admin`
+- İlk girişte panel senden bir şifre belirlemeni ister (en az 6 karakter).
+- Tek dosya en fazla 25 MB olabilir (Cloudflare KV sınırı).
+
+## Bu bilgisayarda çalıştırmak (isteğe bağlı)
+
+Bilgisayardaki sürüm internetteki siteden ayrıdır, verileri kendi `data/` ve `uploads/` klasörlerinde tutar.
+
 1. `baslat.bat` dosyasına çift tıkla (Node.js gerekli, başka kurulum yok).
 2. Site: http://localhost:3131  ·  Yönetim paneli: http://localhost:3131/admin
 3. İlk şifre: `anilarimiz` — panelin en altındaki "Şifre değiştir" bölümünden değiştir.

@@ -130,8 +130,8 @@ const server = http.createServer(async (req, res) => {
     // ---- Sayfalar ve dosyalar ----
     if (M === 'GET' && (p === '/' || p === '/index.html')) return serveFile(req, res, path.join(PUB, 'index.html'));
     if (M === 'GET' && (p === '/admin' || p === '/admin/')) return serveFile(req, res, path.join(PUB, 'admin.html'));
-    if (M === 'GET' && p.startsWith('/static/')) {
-      const f = within(PUB, p.slice(8)); return f ? serveFile(req, res, f) : send(res, 404, {});
+    if (M === 'GET' && !p.startsWith('/api/') && !p.startsWith('/uploads/')) {
+      const f = within(PUB, p.slice(1)); if (f && fs.existsSync(f)) return serveFile(req, res, f);
     }
     if (M === 'GET' && p.startsWith('/uploads/')) {
       const f = within(UP, p.slice(9)); return f ? serveFile(req, res, f) : send(res, 404, {});
@@ -139,7 +139,7 @@ const server = http.createServer(async (req, res) => {
 
     // ---- Herkese açık API ----
     if (M === 'GET' && p === '/api/data') return send(res, 200, db);
-    if (M === 'GET' && p === '/api/me') return send(res, 200, { authed: isAuthed(req) });
+    if (M === 'GET' && p === '/api/me') return send(res, 200, { authed: isAuthed(req), needsSetup: false });
 
     if (M === 'POST' && p === '/api/login') {
       const { password } = await readJsonBody(req);
@@ -171,7 +171,7 @@ const server = http.createServer(async (req, res) => {
       if (M === 'PUT' && p === '/api/password') {
         const b = await readJsonBody(req);
         if (!safeEq(b.current || '', cfg.password)) return send(res, 400, { error: 'Mevcut şifre yanlış' });
-        if (!b.next || String(b.next).length < 4) return send(res, 400, { error: 'Yeni şifre en az 4 karakter olmalı' });
+        if (!b.next || String(b.next).length < 6) return send(res, 400, { error: 'Yeni şifre en az 6 karakter olmalı' });
         cfg.password = String(b.next); writeJson(CFG_FILE, cfg);
         return send(res, 200, { ok: true });
       }
