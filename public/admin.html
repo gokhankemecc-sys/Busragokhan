@@ -696,8 +696,7 @@ $('#backupBtn').onclick = async () => {
       jobs[i].item.yedekDosyasi = jobs[i].name;
       bar.style.width = ((i + 1) / jobs.length * 100) + '%';
     }
-    const lines = photos.map(p => `${p.date || 'tarihsiz'}  ${p.caption || ''}  [${p.yedekDosyasi}]`).join('
-');
+    const lines = photos.map(p => `${p.date || 'tarihsiz'}  ${p.caption || ''}  [${p.yedekDosyasi}]`).join(String.fromCharCode(10));
     files.push({ name: 'anilar.json', data: new TextEncoder().encode(JSON.stringify({ ...data, photos, yedekTarihi: new Date().toISOString() }, null, 2)) });
     files.push({ name: 'okubeni.txt', data: new TextEncoder().encode(`${data.settings?.title || 'Anılarımız'} — yedek (${new Date().toLocaleString('tr-TR')})
 
