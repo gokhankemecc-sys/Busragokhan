@@ -97,28 +97,64 @@
   .lb-close { top: 30px; right: 18px; transform: none; font-size: 22px; }
   @keyframes pop { from { transform: scale(.85) rotate(-4deg); opacity: 0; } }
 
-  /* Müzik çalar */
-  .player {
+  /* Müzik çalar (dosya + YouTube) */
+  .music {
     position: fixed; right: 18px; bottom: 18px; z-index: 40;
-    display: flex; align-items: center; gap: 10px;
-    padding: 8px 14px 8px 8px;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+    max-width: calc(100vw - 36px);
+    --ink: #3b2f2a; --muted: #8a776b; color: var(--ink);
+  }
+  .yt-wrap {
+    display: none;
+    width: min(356px, calc(100vw - 36px)); height: 200px;
+    border-radius: 14px; overflow: hidden; background: #000;
+    box-shadow: 0 12px 34px -10px rgba(0,0,0,.5);
+  }
+  .music.has-video .yt-wrap { display: block; }
+  .yt-wrap iframe, .yt-wrap #ytPlayer { width: 100%; height: 100%; display: block; border: 0; }
+  .plist {
+    display: none;
+    width: min(340px, calc(100vw - 36px)); max-height: min(50vh, 420px); overflow: auto;
+    background: rgba(255,255,255,.96); backdrop-filter: blur(10px);
+    border-radius: 16px; padding: 8px;
+    box-shadow: 0 14px 40px -12px rgba(60,40,30,.45);
+  }
+  .plist.open { display: block; }
+  .plist h4 { margin: 6px 10px 8px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .plist button {
+    width: 100%; display: flex; align-items: center; gap: 10px; text-align: left;
+    border: 0; background: none; font: inherit; color: var(--ink); cursor: pointer;
+    padding: 8px 10px; border-radius: 10px; font-size: 14px;
+  }
+  .plist button:hover { background: #f6efe9; }
+  .plist button.cur { background: #fbeef0; color: var(--accent); font-weight: 600; }
+  .plist .no { width: 18px; text-align: right; color: var(--muted); font-size: 12px; flex: none; }
+  .plist .ic { flex: none; width: 22px; height: 16px; border-radius: 4px; display: grid; place-items: center; font-size: 9px; background: #efe6df; color: var(--muted); }
+  .plist .ic.yt { background: #e62117; color: #fff; }
+  .plist .tt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .player {
+    display: flex; align-items: center; gap: 4px;
+    padding: 6px 8px;
     border-radius: 999px;
-    background: rgba(255,255,255,.85);
+    background: rgba(255,255,255,.88);
     backdrop-filter: blur(10px);
     box-shadow: 0 8px 30px -8px rgba(60,40,30,.35);
-    max-width: calc(100vw - 36px);
+    max-width: 100%;
   }
   .player button {
     border: 0; background: none; cursor: pointer; color: var(--ink);
     width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; flex: none;
   }
+  .player button:hover { background: rgba(0,0,0,.05); }
   .player .play { background: var(--accent); color: #fff; width: 44px; height: 44px; }
-  .player .play:hover { filter: brightness(1.08); }
-  .player .info { min-width: 0; }
-  .player .name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
-  .player .sub { font-size: 11px; color: var(--muted); }
+  .player .play:hover { background: var(--accent); filter: brightness(1.08); }
+  .player button[disabled] { opacity: .3; cursor: default; }
+  .player .info { min-width: 0; padding: 0 6px; }
+  .player .name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; }
+  .player .sub { font-size: 11px; color: var(--muted); white-space: nowrap; }
   .player svg { width: 18px; height: 18px; fill: currentColor; }
   .player .play svg { width: 20px; height: 20px; }
+  .player #pList.on { background: #fbeef0; color: var(--accent); }
   .bars { display: inline-flex; gap: 2px; align-items: flex-end; height: 10px; margin-right: 4px; vertical-align: middle; }
   .bars i { width: 2px; background: var(--accent); height: 3px; }
   .playing .bars i { animation: eq .9s infinite ease-in-out; }
@@ -128,7 +164,6 @@
   .dark .since, [data-theme=gece] .since, [data-theme=bordo] .since, [data-theme=orman] .since {
     background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.14);
   }
-  .player { --ink: #3b2f2a; --muted: #8a776b; color: var(--ink); }
   .admin-link {
     position: fixed; left: 14px; bottom: 14px; z-index: 40;
     font-size: 12px; color: var(--muted); opacity: .35; text-decoration: none;
@@ -142,6 +177,10 @@
     .wall { gap: 34px 18px; padding: 10px 10px 120px; }
     header { padding-top: 48px; }
     .lb-btn.lb-prev, .lb-btn.lb-next { top: auto; bottom: 20px; transform: none; }
+    .music { right: 10px; bottom: 10px; max-width: calc(100vw - 20px); }
+    .player .name { max-width: 120px; }
+    .yt-wrap { width: min(356px, calc(100vw - 20px)); }
+    body.video-on .wall { padding-bottom: 330px; }
   }
 </style>
 </head>
@@ -162,15 +201,25 @@
     <button class="lb-btn lb-next" aria-label="Sonraki">›</button>
   </div>
 
-  <div id="player" class="player" hidden>
-    <button class="play" id="pPlay" aria-label="Çal / Durdur"></button>
-    <div class="info">
-      <div class="name"><span class="bars"><i></i><i></i><i></i></span><span id="pName"></span></div>
-      <div class="sub" id="pSub"></div>
+  <div id="music" class="music" hidden>
+    <div class="yt-wrap"><div id="ytPlayer"></div></div>
+    <div class="plist" id="plist"></div>
+    <div class="player" id="player">
+      <button id="pPrev" aria-label="Önceki şarkı" title="Önceki şarkı">
+        <svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+      </button>
+      <button class="play" id="pPlay" aria-label="Çal / Durdur"></button>
+      <button id="pNext" aria-label="Sonraki şarkı" title="Sonraki şarkı">
+        <svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zm10-12v12h2V6h-2z"/></svg>
+      </button>
+      <div class="info">
+        <div class="name"><span class="bars"><i></i><i></i><i></i></span><span id="pName"></span></div>
+        <div class="sub" id="pSub"></div>
+      </div>
+      <button id="pList" aria-label="Şarkı listesi" title="Şarkı listesi">
+        <svg viewBox="0 0 24 24"><path d="M3 6h12v2H3zm0 5h12v2H3zm0 5h8v2H3zm14-6v6.27A2.5 2.5 0 1 0 19 18.5V12h3v-2h-5z"/></svg>
+      </button>
     </div>
-    <button id="pNext" aria-label="Sonraki şarkı" title="Sonraki şarkı">
-      <svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zm10-12v12h2V6h-2z"/></svg>
-    </button>
   </div>
   <audio id="audio" preload="none"></audio>
 
@@ -260,32 +309,131 @@ $('#lightbox').addEventListener('touchend', e => {
 
 function setupPlayer(tracks) {
   if (!tracks.length) return;
-  const audio = $('#audio'), player = $('#player');
-  let cur = 0;
-  player.hidden = false;
-  const show = () => {
-    $('#pName').textContent = tracks[cur].title;
-    $('#pSub').textContent = tracks.length > 1 ? `${cur + 1} / ${tracks.length} şarkı` : 'bizim şarkımız';
-    $('#pPlay').innerHTML = audio.paused ? ICON_PLAY : ICON_PAUSE;
-    player.classList.toggle('playing', !audio.paused);
+  const audio = $('#audio'), box = $('#music'), list = $('#plist');
+  box.hidden = false;
+  let cur = 0, engine = 'file', playing = false, userPaused = false;
+  let yt = null, ytReady = null;
+  const isYt = t => t && t.type === 'youtube';
+
+  // YouTube oynatıcısı: sadece listede YouTube şarkısı varsa yüklenir
+  function ensureYt() {
+    if (ytReady) return ytReady;
+    ytReady = new Promise(resolve => {
+      const make = () => {
+        yt = new YT.Player('ytPlayer', {
+          host: 'https://www.youtube-nocookie.com',
+          width: '100%', height: '100%',
+          playerVars: { playsinline: 1, rel: 0, modestbranding: 1, origin: location.origin },
+          events: { onReady: () => resolve(yt), onStateChange: onYtState }
+        });
+      };
+      if (window.YT && YT.Player) return make();
+      window.onYouTubeIframeAPIReady = make;
+      const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(sc);
+    });
+    return ytReady;
+  }
+  let lastYtState = null;
+  function onYtState(e) {
+    if (engine !== 'yt' || e.data === lastYtState) return;
+    lastYtState = e.data;
+    const was = playing;
+    playing = e.data === 1 || e.data === 3; // oynuyor / yükleniyor
+    if (e.data === 0) { playing = false; lastYtState = null; next(true); return; }
+    if (was !== playing) show();
+  }
+  // Bazı tarayıcılarda YouTube olayları gelmeyebiliyor; durumu ayrıca yokla
+  setInterval(() => {
+    if (engine === 'yt' && yt && yt.getPlayerState) onYtState({ data: yt.getPlayerState() });
+  }, 700);
+
+  async function start(i, autoplay) {
+    cur = (i + tracks.length) % tracks.length;
+    const t = tracks[cur];
+    playing = false;
+    if (isYt(t)) {
+      audio.pause();
+      engine = 'yt';
+      box.classList.add('has-video'); document.body.classList.add('video-on');
+      show();
+      const p = await ensureYt();
+      if (tracks[cur] !== t) return; // bu arada başka şarkıya geçildi
+      lastYtState = null;
+      autoplay ? p.loadVideoById(t.yt) : p.cueVideoById(t.yt);
+    } else {
+      if (yt && yt.pauseVideo) yt.pauseVideo();
+      engine = 'file';
+      box.classList.remove('has-video'); document.body.classList.remove('video-on');
+      audio.src = t.file;
+      if (autoplay) audio.play().catch(() => {});
+    }
+    show();
+  }
+  const next = auto => start(cur + 1, true);
+  let lastRewind = 0;
+  const prev = () => {
+    // Şarkının 3. saniyesi geçtiyse önce başa sar; hemen tekrar basılırsa önceki şarkıya geç
+    const pos = engine === 'yt' ? (yt && yt.getCurrentTime ? yt.getCurrentTime() : 0) : audio.currentTime;
+    if (pos > 3 && Date.now() - lastRewind > 2500) {
+      lastRewind = Date.now();
+      engine === 'yt' ? yt.seekTo(0, true) : (audio.currentTime = 0);
+      return;
+    }
+    lastRewind = 0;
+    start(cur - 1, true);
   };
-  const loadTrack = i => { cur = (i + tracks.length) % tracks.length; audio.src = tracks[cur].file; };
-  loadTrack(0);
-  audio.loop = tracks.length === 1;
-  $('#pNext').hidden = tracks.length < 2;
-  $('#pPlay').onclick = () => audio.paused ? audio.play() : audio.pause();
-  $('#pNext').onclick = () => { loadTrack(cur + 1); audio.play(); };
-  audio.addEventListener('ended', () => { if (tracks.length > 1) { loadTrack(cur + 1); audio.play(); } });
-  audio.addEventListener('play', show);
-  audio.addEventListener('pause', show);
-  show();
-  // Tarayıcılar sesi kullanıcı etkileşimi olmadan başlatmaz; ilk dokunuşta başlat.
-  const kick = e => {
-    if (e.target.closest && e.target.closest('.player, a')) return;
-    if (audio.paused && audio.currentTime === 0) audio.play().catch(() => {});
-    document.removeEventListener('pointerdown', kick);
-  };
-  audio.play().catch(() => document.addEventListener('pointerdown', kick));
+  function toggle() {
+    if (engine === 'yt') {
+      if (!yt || !yt.getPlayerState) return;
+      if (playing) { userPaused = true; yt.pauseVideo(); } else { userPaused = false; yt.playVideo(); }
+    } else {
+      if (audio.paused) { userPaused = false; audio.play().catch(() => {}); } else { userPaused = true; audio.pause(); }
+    }
+  }
+
+  function show() {
+    const t = tracks[cur];
+    $('#pName').textContent = t.title;
+    $('#pSub').textContent = (tracks.length > 1 ? `${cur + 1} / ${tracks.length} şarkı` : 'bizim şarkımız') + (isYt(t) ? ' · YouTube' : '');
+    $('#pPlay').innerHTML = playing ? ICON_PAUSE : ICON_PLAY;
+    box.querySelector('.player').classList.toggle('playing', playing);
+    $('#pPrev').disabled = $('#pNext').disabled = tracks.length < 2;
+    list.querySelectorAll('button').forEach((b, k) => b.classList.toggle('cur', k === cur));
+    if ('mediaSession' in navigator) {
+      try { navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: document.title }); } catch {}
+    }
+  }
+  list.innerHTML = `<h4>Şarkı listesi · ${tracks.length}</h4>` + tracks.map((t, k) =>
+    `<button data-i="${k}"><span class="no">${k + 1}</span><span class="ic ${isYt(t) ? 'yt' : ''}">${isYt(t) ? '▶' : '♪'}</span><span class="tt">${esc(t.title)}</span></button>`).join('');
+  list.querySelectorAll('button').forEach(b => b.onclick = () => { userPaused = false; start(+b.dataset.i, true); });
+
+  $('#pPlay').onclick = toggle;
+  $('#pNext').onclick = () => { userPaused = false; next(); };
+  $('#pPrev').onclick = () => { userPaused = false; prev(); };
+  $('#pList').onclick = () => { list.classList.toggle('open'); $('#pList').classList.toggle('on', list.classList.contains('open')); };
+  document.addEventListener('pointerdown', e => {
+    if (list.classList.contains('open') && !e.target.closest('.music')) { list.classList.remove('open'); $('#pList').classList.remove('on'); }
+  });
+  audio.addEventListener('play', () => { if (engine === 'file') { playing = true; show(); } });
+  audio.addEventListener('pause', () => { if (engine === 'file') { playing = false; show(); } });
+  audio.addEventListener('ended', () => { if (engine === 'file') next(true); });
+  if ('mediaSession' in navigator) {
+    try {
+      navigator.mediaSession.setActionHandler('nexttrack', () => next());
+      navigator.mediaSession.setActionHandler('previoustrack', () => start(cur - 1, true));
+    } catch {}
+  }
+
+  start(0, false).then(() => {
+    // Tarayıcılar sesi kullanıcı etkileşimi olmadan başlatmaz; mümkünse hemen, değilse ilk dokunuşta başlat.
+    const kick = e => {
+      if (e && e.target.closest && e.target.closest('.music, a')) return;
+      document.removeEventListener('pointerdown', kick);
+      if (!playing && !userPaused) toggle();
+    };
+    if (engine === 'file') audio.play().catch(() => document.addEventListener('pointerdown', kick));
+    else document.addEventListener('pointerdown', kick);
+  });
 }
 
 load();

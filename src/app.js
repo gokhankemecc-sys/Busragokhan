@@ -11,6 +11,27 @@ const DEFAULT_DB = { settings: { title: 'Bizim Hikâyemiz', subtitle: 'Birlikte 
 
 const photoKey = p => (p.date || (p.createdAt || '').slice(0, 10)) + '|' + (p.createdAt || '');
 const sortPhotos = list => list.sort((a, b) => photoKey(a) < photoKey(b) ? -1 : photoKey(a) > photoKey(b) ? 1 : 0);
+// YouTube bağlantısından 11 karakterlik video kimliğini çıkarır
+function youtubeId(input) {
+  const s = String(input || '').trim();
+  if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+  let u; try { u = new URL(s.startsWith('http') ? s : 'https://' + s); } catch { return null; }
+  const host = u.hostname.replace(/^(www|m|music)\./, '');
+  let id = null;
+  if (host === 'youtu.be') id = u.pathname.slice(1).split('/')[0];
+  else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+    id = u.searchParams.get('v') || (/^\/(?:embed|shorts|live|v)\/([^/?#]+)/.exec(u.pathname) || [])[1];
+  }
+  return id && /^[A-Za-z0-9_-]{11}$/.test(id) ? id : null;
+}
+// Videonun adını alır; yerleştirmeye kapalı ya da silinmiş videolarda hata verir
+async function youtubeInfo(id) {
+  const r = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent('https://www.youtube.com/watch?v=' + id)}`);
+  if (r.status === 401 || r.status === 403) throw new Error('Bu video başka sitelerde oynatılmaya kapalı, başka bir video dene');
+  if (!r.ok) throw new Error('Video bulunamadı (bağlantıyı kontrol et)');
+  const j = await r.json();
+  return { title: j.title || '', author: j.author_name || '' };
+}
 const enc = new TextEncoder();
 const json = (obj, status = 200, headers = {}) =>
   new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers } });
@@ -186,6 +207,16 @@ export async function handle(req, env) {
       const db = await getDb(env); db.music.push(track); await putDb(env, db);
       return json(track);
     }
+    if (M === 'POST' && p === '/api/music/youtube') {
+      const b = await req.json().catch(() => ({}));
+      const yt = youtubeId(b.url);
+      if (!yt) return json({ error: 'Geçerli bir YouTube bağlantısı yapıştır' }, 400);
+      const info = await youtubeInfo(yt);
+      const title = (typeof b.title === 'string' && b.title.trim() ? b.title.trim() : info.title || 'YouTube şarkısı').slice(0, 200);
+      const track = { id: newId(), type: 'youtube', yt, file: '', title, createdAt: new Date().toISOString() };
+      const db = await getDb(env); db.music.push(track); await putDb(env, db);
+      return json(track);
+    }
     if ((m = /^\/api\/music\/([a-z0-9]+)$/.exec(p))) {
       const db = await getDb(env), tr = db.music.find(x => x.id === m[1]);
       if (!tr) return json({ error: 'Şarkı yok' }, 404);
@@ -196,7 +227,7 @@ export async function handle(req, env) {
       }
       if (M === 'DELETE') {
         db.music = db.music.filter(x => x !== tr); await putDb(env, db);
-        await env.ANILAR.delete('f:' + tr.file.replace('/uploads/', ''));
+        if (tr.file) await env.ANILAR.delete('f:' + tr.file.replace('/uploads/', ''));
         return json({ ok: true });
       }
     }

@@ -40,6 +40,27 @@ if (!db) {
 }
 const photoKey = p => (p.date || (p.createdAt || '').slice(0, 10)) + '|' + (p.createdAt || '');
 const sortPhotos = list => list.sort((a, b) => photoKey(a) < photoKey(b) ? -1 : photoKey(a) > photoKey(b) ? 1 : 0);
+// YouTube bağlantısından 11 karakterlik video kimliğini çıkarır
+function youtubeId(input) {
+  const s = String(input || '').trim();
+  if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+  let u; try { u = new URL(s.startsWith('http') ? s : 'https://' + s); } catch { return null; }
+  const host = u.hostname.replace(/^(www|m|music)\./, '');
+  let id = null;
+  if (host === 'youtu.be') id = u.pathname.slice(1).split('/')[0];
+  else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+    id = u.searchParams.get('v') || (/^\/(?:embed|shorts|live|v)\/([^/?#]+)/.exec(u.pathname) || [])[1];
+  }
+  return id && /^[A-Za-z0-9_-]{11}$/.test(id) ? id : null;
+}
+// Videonun adını alır; yerleştirmeye kapalı ya da silinmiş videolarda hata verir
+async function youtubeInfo(id) {
+  const r = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent('https://www.youtube.com/watch?v=' + id)}`);
+  if (r.status === 401 || r.status === 403) throw new Error('Bu video başka sitelerde oynatılmaya kapalı, başka bir video dene');
+  if (!r.ok) throw new Error('Video bulunamadı (bağlantıyı kontrol et)');
+  const j = await r.json();
+  return { title: j.title || '', author: j.author_name || '' };
+}
 const saveDb = () => writeJson(DB_FILE, db);
 
 const sessions = new Map(); // token -> expiry
@@ -238,6 +259,17 @@ const server = http.createServer(async (req, res) => {
         db.music.push(track); saveDb();
         return send(res, 200, track);
       }
+      if (M === 'POST' && p === '/api/music/youtube') {
+        const b = await readJsonBody(req);
+        const yt = youtubeId(b.url);
+        if (!yt) return send(res, 400, { error: 'Geçerli bir YouTube bağlantısı yapıştır' });
+        let info;
+        try { info = await youtubeInfo(yt); } catch (e) { return send(res, 400, { error: e.message }); }
+        const title = (typeof b.title === 'string' && b.title.trim() ? b.title.trim() : info.title || 'YouTube şarkısı').slice(0, 200);
+        const track = { id: newId(), type: 'youtube', yt, file: '', title, createdAt: new Date().toISOString() };
+        db.music.push(track); saveDb();
+        return send(res, 200, track);
+      }
       if (M === 'POST' && p === '/api/music/order') {
         const { ids } = await readJsonBody(req);
         if (!Array.isArray(ids)) return send(res, 400, { error: 'ids gerekli' });
@@ -255,7 +287,7 @@ const server = http.createServer(async (req, res) => {
         }
         if (M === 'DELETE') {
           db.music = db.music.filter(x => x !== tr); saveDb();
-          fs.rm(path.join(ROOT, tr.file), { force: true }, () => {});
+          if (tr.file) fs.rm(path.join(ROOT, tr.file), { force: true }, () => {});
           return send(res, 200, { ok: true });
         }
       }

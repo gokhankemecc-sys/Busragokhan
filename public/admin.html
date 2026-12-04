@@ -104,6 +104,14 @@
   .track { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #fff; border-radius: 10px; border: 1px solid rgba(59,47,42,.08); }
   .track input { flex: 1; padding: 6px 8px; }
   .track audio { height: 32px; max-width: 220px; }
+  .track .thumb { width: 64px; height: 36px; border-radius: 6px; object-fit: cover; flex: none; background: #000; }
+  .track .yt-link { font-size: 12px; color: #c4302b; text-decoration: none; white-space: nowrap; }
+  .track .kind { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 99px; background: #f3ece6; color: var(--muted); flex: none; }
+  .track .kind.yt { background: #fde8e7; color: #c4302b; }
+  .ytbox { padding: 14px; border-radius: 12px; background: #fff6f5; border: 1px solid #f6d5d2; }
+  .ytbox label { margin-top: 0; display: flex; align-items: center; gap: 8px; }
+  .ytlogo { display: inline-grid; place-items: center; width: 26px; height: 18px; border-radius: 5px; background: #e62117; color: #fff; font-size: 10px; }
+  .ytbox input { flex: 1; }
   .progress { height: 6px; background: #eee3da; border-radius: 99px; overflow: hidden; margin-top: 10px; display: none; }
   .progress i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .15s; }
 
@@ -228,7 +236,18 @@
     <!-- MÜZİK -->
     <section class="panel">
       <h2>Müzik</h2>
-      <p class="hint">Sitede çalacak şarkılar (mp3, m4a, ogg, wav…). Birden fazla eklersen sırayla çalar.</p>
+      <p class="hint">Sitede çalacak şarkı listesi. YouTube bağlantısı yapıştırabilir ya da bilgisayarından şarkı dosyası (mp3, m4a…) yükleyebilirsin. Liste sırayla çalar; sitede ileri / geri tuşlarıyla geçilir.</p>
+
+      <div class="ytbox">
+        <label for="ytUrl"><span class="ytlogo">▶</span> YouTube'dan ekle</label>
+        <div class="row">
+          <input type="text" id="ytUrl" placeholder="https://www.youtube.com/watch?v=…  ya da  https://youtu.be/…" style="flex:2;min-width:220px">
+          <input type="text" id="ytTitle" placeholder="Şarkı adı (boş bırakırsan videonun adı)" style="flex:1;min-width:180px">
+          <button class="btn primary" id="saveYt">Listeye ekle ♪</button>
+        </div>
+      </div>
+
+      <label style="margin-top:18px;color:var(--muted)">ya da dosyadan yükle</label>
       <div class="grid2">
         <div>
           <label for="mfile">Şarkı dosyası</label>
@@ -582,17 +601,38 @@ $('#saveM').onclick = async () => {
   } catch (e) { toast(e.message, true); }
   $('#saveM').disabled = false;
 };
+$('#saveYt').onclick = async () => {
+  const url = $('#ytUrl').value.trim();
+  if (!url) return toast('Önce bir YouTube bağlantısı yapıştır', true);
+  $('#saveYt').disabled = true;
+  try {
+    const t = await api('POST', '/api/music/youtube', { url, title: $('#ytTitle').value.trim() });
+    $('#ytUrl').value = ''; $('#ytTitle').value = '';
+    toast('Eklendi: ' + t.title); refresh();
+  } catch (e) { toast(e.message, true); }
+  $('#saveYt').disabled = false;
+};
+$('#ytUrl').addEventListener('keydown', e => { if (e.key === 'Enter') $('#saveYt').click(); });
+
 function renderTracks() {
   const box = $('#tracks');
   if (!DB.music.length) { box.innerHTML = '<p class="hint" style="margin:0">Henüz şarkı yok.</p>'; return; }
-  box.innerHTML = DB.music.map((t, i) => `
+  box.innerHTML = DB.music.map((t, i) => {
+    const yt = t.type === 'youtube';
+    const media = yt
+      ? `<img class="thumb" src="https://i.ytimg.com/vi/${esc(t.yt)}/mqdefault.jpg" alt=""><a class="yt-link" href="https://www.youtube.com/watch?v=${esc(t.yt)}" target="_blank" rel="noopener">YouTube'da aç ↗</a>`
+      : `<audio controls preload="none" src="${esc(t.file)}"></audio>`;
+    return `
     <div class="track" data-id="${t.id}">
       <span style="color:var(--muted);width:18px">${i + 1}.</span>
+      <span class="kind ${yt ? 'yt' : ''}">${yt ? 'YouTube' : 'Dosya'}</span>
       <input type="text" value="${esc(t.title)}">
-      <audio controls preload="none" src="${esc(t.file)}"></audio>
-      <button class="btn sm up" ${i === 0 ? 'disabled' : ''}>↑</button>
+      ${media}
+      <button class="btn sm up" title="Yukarı" ${i === 0 ? 'disabled' : ''}>↑</button>
+      <button class="btn sm down" title="Aşağı" ${i === DB.music.length - 1 ? 'disabled' : ''}>↓</button>
       <button class="btn sm danger del">Sil</button>
-    </div>`).join('');
+    </div>`;
+  }).join('');
   box.querySelectorAll('.track').forEach(el => {
     const id = el.dataset.id;
     el.querySelector('input').onchange = async e => {
@@ -602,11 +642,14 @@ function renderTracks() {
       if (!confirm('Bu şarkı silinsin mi?')) return;
       try { await api('DELETE', '/api/music/' + id); refresh(); } catch (e) { toast(e.message, true); }
     };
-    el.querySelector('.up').onclick = async () => {
-      const ids = DB.music.map(t => t.id), i = ids.indexOf(id);
-      [ids[i - 1], ids[i]] = [ids[i], ids[i - 1]];
+    const moveTrack = async dir => {
+      const ids = DB.music.map(t => t.id), i = ids.indexOf(id), j = i + dir;
+      if (j < 0 || j >= ids.length) return;
+      [ids[i], ids[j]] = [ids[j], ids[i]];
       try { await api('POST', '/api/music/order', { ids }); refresh(); } catch (e) { toast(e.message, true); }
     };
+    el.querySelector('.up').onclick = () => moveTrack(-1);
+    el.querySelector('.down').onclick = () => moveTrack(1);
   });
 }
 
@@ -685,7 +728,7 @@ $('#backupBtn').onclick = async () => {
     const photos = sortPhotos(data.photos || []), music = data.music || [];
     const jobs = [
       ...photos.map((p, i) => ({ src: p.file, name: `fotograflar/${String(i + 1).padStart(3, '0')}-${p.date || 'tarihsiz'}${p.caption ? '-' + slug(p.caption) : ''}.jpg`, item: p })),
-      ...music.map((t, i) => ({ src: t.file, name: `muzik/${String(i + 1).padStart(2, '0')}-${slug(t.title) || 'sarki'}${(t.file.match(/\.[a-z0-9]+$/) || ['.mp3'])[0]}`, item: t }))
+      ...music.filter(t => t.file).map((t, i) => ({ src: t.file, name: `muzik/${String(i + 1).padStart(2, '0')}-${slug(t.title) || 'sarki'}${(t.file.match(/\.[a-z0-9]+$/) || ['.mp3'])[0]}`, item: t }))
     ];
     const files = [];
     for (let i = 0; i < jobs.length; i++) {
@@ -703,6 +746,9 @@ $('#backupBtn').onclick = async () => {
 ${photos.length} fotoğraf, ${music.length} şarkı
 
 ${lines}
+
+Şarkı listesi:
+${music.map((t, i) => `${i + 1}. ${t.title}  ${t.type === 'youtube' ? 'https://www.youtube.com/watch?v=' + t.yt : '[' + t.yedekDosyasi + ']'}`).join(String.fromCharCode(10))}
 `) });
     const blob = makeZip(files);
     const a = document.createElement('a');
