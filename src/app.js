@@ -9,6 +9,8 @@ const MAX_FILE = 25 * 1024 * 1024; // KV değer sınırı
 const SESSION_S = 60 * 60 * 24 * 30;
 const DEFAULT_DB = { settings: { title: 'Bizim Hikâyemiz', subtitle: 'Birlikte biriktirdiğimiz küçük anlar', since: '' }, photos: [], music: [] };
 
+const photoKey = p => (p.date || (p.createdAt || '').slice(0, 10)) + '|' + (p.createdAt || '');
+const sortPhotos = list => list.sort((a, b) => photoKey(a) < photoKey(b) ? -1 : photoKey(a) > photoKey(b) ? 1 : 0);
 const enc = new TextEncoder();
 const json = (obj, status = 200, headers = {}) =>
   new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers } });
@@ -122,6 +124,8 @@ export async function handle(req, env) {
       const b = await req.json().catch(() => ({}));
       const db = await getDb(env);
       for (const k of ['title', 'subtitle', 'since']) if (typeof b[k] === 'string') db.settings[k] = b[k].slice(0, 300);
+      if (typeof b.theme === 'string' && /^[a-z]{1,20}$/.test(b.theme)) db.settings.theme = b.theme;
+      if (typeof b.bgColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(b.bgColor)) db.settings.bgColor = b.bgColor;
       await putDb(env, db); return json(db.settings);
     }
     if (M === 'PUT' && p === '/api/password') {
@@ -144,7 +148,7 @@ export async function handle(req, env) {
         caption: hdr(req, 'x-caption').slice(0, 500), date: hdr(req, 'x-date').slice(0, 20),
         format: ['square', 'wide'].includes(f) ? f : 'mini', createdAt: new Date().toISOString()
       };
-      const db = await getDb(env); db.photos.unshift(photo); await putDb(env, db);
+      const db = await getDb(env); db.photos.push(photo); sortPhotos(db.photos); await putDb(env, db);
       return json(photo);
     }
     if (M === 'POST' && (m = /^\/api\/(photos|music)\/order$/.exec(p))) {
@@ -162,7 +166,7 @@ export async function handle(req, env) {
         const b = await req.json().catch(() => ({}));
         if (typeof b.caption === 'string') ph.caption = b.caption.slice(0, 500);
         if (typeof b.date === 'string') ph.date = b.date.slice(0, 20);
-        await putDb(env, db); return json(ph);
+        sortPhotos(db.photos); await putDb(env, db); return json(ph);
       }
       if (M === 'DELETE') {
         db.photos = db.photos.filter(x => x !== ph); await putDb(env, db);

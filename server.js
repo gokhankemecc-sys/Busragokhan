@@ -38,6 +38,8 @@ if (!db) {
   };
   writeJson(DB_FILE, db);
 }
+const photoKey = p => (p.date || (p.createdAt || '').slice(0, 10)) + '|' + (p.createdAt || '');
+const sortPhotos = list => list.sort((a, b) => photoKey(a) < photoKey(b) ? -1 : photoKey(a) > photoKey(b) ? 1 : 0);
 const saveDb = () => writeJson(DB_FILE, db);
 
 const sessions = new Map(); // token -> expiry
@@ -165,6 +167,8 @@ const server = http.createServer(async (req, res) => {
       if (M === 'PUT' && p === '/api/settings') {
         const b = await readJsonBody(req);
         for (const k of ['title', 'subtitle', 'since']) if (typeof b[k] === 'string') db.settings[k] = b[k].slice(0, 300);
+        if (typeof b.theme === 'string' && /^[a-z]{1,20}$/.test(b.theme)) db.settings.theme = b.theme;
+        if (typeof b.bgColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(b.bgColor)) db.settings.bgColor = b.bgColor;
         saveDb(); return send(res, 200, db.settings);
       }
 
@@ -189,7 +193,7 @@ const server = http.createServer(async (req, res) => {
           format: hdr(req, 'x-format') === 'square' ? 'square' : (hdr(req, 'x-format') === 'wide' ? 'wide' : 'mini'),
           createdAt: new Date().toISOString()
         };
-        db.photos.unshift(photo); saveDb();
+        db.photos.push(photo); sortPhotos(db.photos); saveDb();
         return send(res, 200, photo);
       }
       if (M === 'POST' && p === '/api/photos/order') {
@@ -209,7 +213,7 @@ const server = http.createServer(async (req, res) => {
           const b = await readJsonBody(req);
           if (typeof b.caption === 'string') ph.caption = b.caption.slice(0, 500);
           if (typeof b.date === 'string') ph.date = b.date.slice(0, 20);
-          saveDb(); return send(res, 200, ph);
+          sortPhotos(db.photos); saveDb(); return send(res, 200, ph);
         }
         if (M === 'DELETE') {
           db.photos = db.photos.filter(x => x !== ph); saveDb();

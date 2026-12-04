@@ -16,14 +16,30 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 body {
+  --g1: #fbe3e3; --g2: #e9e2f6;
   font-family: var(--sans);
   color: var(--ink);
   background:
-    radial-gradient(1200px 600px at 10% -10%, #fbe3e3 0%, transparent 60%),
-    radial-gradient(900px 500px at 110% 10%, #e9e2f6 0%, transparent 55%),
+    radial-gradient(1200px 600px at 10% -10%, var(--g1) 0%, transparent 60%),
+    radial-gradient(900px 500px at 110% 10%, var(--g2) 0%, transparent 55%),
     var(--bg);
+  background-attachment: fixed;
   min-height: 100vh;
+  transition: background-color .4s;
 }
+
+/* ---------- Arka plan temaları (yönetim panelinden seçilir) ---------- */
+[data-theme=krem]    { --g1: #fff1d6; --g2: #f6e7cf; --bg: #faf5ec; }
+[data-theme=lavanta] { --g1: #e6dcfa; --g2: #f6dcef; --bg: #f1ecf8; }
+[data-theme=gok]     { --g1: #d6ebfc; --g2: #e3e1fa; --bg: #eef4f9; }
+[data-theme=nane]    { --g1: #d6f1e3; --g2: #ecf5d6; --bg: #eef6f1; }
+[data-theme=seftali] { --g1: #ffdcc6; --g2: #ffd6dc; --bg: #fbeee6; }
+[data-theme=gul]     { --g1: #f7c9d2; --g2: #fbe0d6; --bg: #f9e9ec; }
+[data-theme=gece]    { --g1: #3d2c45; --g2: #1d2a47; --bg: #1b1922; }
+[data-theme=bordo]   { --g1: #642536; --g2: #3d1d2c; --bg: #28161d; }
+[data-theme=orman]   { --g1: #2c4a3a; --g2: #1f3540; --bg: #17211d; }
+.dark, [data-theme=gece], [data-theme=bordo], [data-theme=orman] { --ink: #f4ece4; --muted: #c9b8ad; }
+
 
 /* ---------- Instax kart ---------- */
 /* Gerçek ölçüler (mm): mini 54×86 (görüntü 46×62), square 72×86 (62×62), wide 108×86 (99×62).
